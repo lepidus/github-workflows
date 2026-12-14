@@ -15,6 +15,9 @@ Validates `version.xml` and generates a `.tar.gz` package as a release asset whe
 - The `release` field matches the pushed tag
 - The `date` field matches the current date
 
+**Composer dependencies:**
+If the plugin has a `composer.json`, the workflow runs `composer install --no-dev` before packaging, and `vendor/` is included in the package. The `composer.lock` must be committed; without it, the workflow fails.
+
 **Files excluded from the package:**
 `tests`, `cypress`, `resources`, `AGENTS.md`, `CLAUDE.md`, `node_modules`, `package.json`, `package-lock.json`, `vite.config.js`, `i18nExtractKeys.vite.js`, `playwright.config.js`
 
