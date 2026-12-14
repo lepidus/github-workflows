@@ -21,6 +21,28 @@ Se o plugin tiver `composer.json`, o workflow roda `composer install --no-dev` a
 **Arquivos excluídos do pacote:**
 `tests`, `cypress`, `resources`, `AGENTS.md`, `CLAUDE.md`, `node_modules`, `package.json`, `package-lock.json`, `vite.config.js`, `i18nExtractKeys.vite.js`, `playwright.config.js`
 
+**Notas da release:**
+A descrição da release é montada automaticamente, em inglês:
+- `Compatibility`: as famílias de versão da aplicação (ex: `OPS 3.4.x`) e a versão do plugin. A informação vem do elemento `<compatibility>` do `version.xml`, na mesma sintaxe da galeria de plugins do PKP (`application` é `ojs2`, `ops` ou `omp`):
+
+```xml
+<compatibility application="ops">
+	<version>~3.4.0.0</version>
+</compatibility>
+```
+
+  Sem o elemento, a família vem do `.gitlab-ci.yml` (o `ref: stable-X_Y_0` do modelo de CI e os grupos `ojs`, `ops` ou `omp`). Se nenhum dos dois indicar a aplicação e a versão, a seção é omitida.
+- `What's changed`: o corpo da tag anotada, seguido do link de comparação com a tag da versão imediatamente anterior.
+- `How to update` ou, na primeira release do plugin, `Installation`.
+
+Escreva as mudanças no corpo da tag, em inglês, uma por linha:
+
+```bash
+git tag -a v1.2.0.1 -m "Release v1.2.0.1" -m "- Fixes the submission report export."
+```
+
+Em correções de segurança, descreva o efeito de forma genérica, sem detalhar a falha. Se a tag não tiver corpo, a release sai sem a lista de mudanças.
+
 #### Como usar
 
 No repositório do plugin, crie `.github/workflows/generate-package.yml`:

@@ -17,7 +17,7 @@ jobs:
       PLUGIN_NAME: ${{ inputs.plugin_name }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           submodules: recursive
 
@@ -56,13 +56,75 @@ jobs:
 
       - name: Create the tar.gz package
         run: |
-          mkdir $PLUGIN_NAME
+          mkdir "$PLUGIN_NAME"
           shopt -s extglob
-          cp -r !($PLUGIN_NAME|.git*|.|..|tests|cypress|resources|AGENTS.md|CLAUDE.md|node_modules|package.json|package-lock.json|vite.config.js|i18nExtractKeys.vite.js|playwright.config.js) $PLUGIN_NAME
-          tar -zcvf $PLUGIN_NAME.tar.gz $PLUGIN_NAME
+          cp -r !("$PLUGIN_NAME"|.git*|.|..|tests|cypress|resources|AGENTS.md|CLAUDE.md|node_modules|package.json|package-lock.json|vite.config.js|i18nExtractKeys.vite.js|playwright.config.js) "$PLUGIN_NAME"
+          tar -zcvf "$PLUGIN_NAME.tar.gz" "$PLUGIN_NAME"
+        shell: bash
+
+      - name: Generate release notes
+        run: |
+          compatibility=$(python3 <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          names = {'ojs2': 'OJS', 'ops': 'OPS', 'omp': 'OMP'}
+          families = {}
+
+          for element in ET.parse('version.xml').getroot().iter('compatibility'):
+              application = names.get(element.get('application', ''))
+              for constraint in element.iter('version'):
+                  for alternative in (constraint.text or '').split('||'):
+                      match = re.search(r'(\d+)\.(\d+)', alternative)
+                      if application and match:
+                          families.setdefault(application, set()).add(match.groups())
+
+          ci = Path('.gitlab-ci.yml')
+          if not families and ci.is_file():
+              content = ci.read_text(encoding='utf-8')
+              line = re.search(r'^\s*ref:\s*[\'"]?stable-(\d+)_(\d+)_\d+', content, re.MULTILINE)
+              applications = sorted({name.upper() for name in re.findall(r'groups/(ojs|ops|omp)/', content)})
+              if line:
+                  for application in applications:
+                      families[application] = {line.groups()}
+
+          for application in sorted(families):
+              for major, minor in sorted(families[application], key=lambda family: tuple(map(int, family))):
+                  print(f'- {application} {major}.{minor}.x')
+          PY
+          )
+          tag="$GITHUB_REF_NAME"
+          git fetch --force --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+          changes=""
+          if [ "$(git cat-file -t "refs/tags/$tag")" = "tag" ]; then
+            changes=$(git for-each-ref --format='%(contents:body)' "refs/tags/$tag")
+          fi
+          other_tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -Fvx -- "$tag" || true)
+          previous_tag=$(printf '%s\n' "$other_tags" "$tag" | sed '/^$/d' | sort -uV | grep -Fx -B1 -- "$tag" | grep -Fvx -- "$tag" || true)
+          {
+            if [ -n "$compatibility" ]; then
+              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
+            fi
+            if [ -n "$changes" ] || [ -n "$previous_tag" ]; then
+              printf "## What's changed\n\n"
+              if [ -n "$changes" ]; then
+                printf '%s\n\n' "$changes"
+              fi
+              if [ -n "$previous_tag" ]; then
+                printf '**Full Changelog**: %s/%s/compare/%s...%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$tag"
+              fi
+            fi
+            if [ -n "$other_tags" ]; then
+              printf '## How to update\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upgrade Plugin" option of the installed plugin. No further action is required.\n'
+            else
+              printf '## Installation\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upload A New Plugin" option.\n'
+            fi
+          } > release-notes.md
         shell: bash
 
       - name: Create release and upload package
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          body_path: release-notes.md
           files: ${{ inputs.plugin_name }}.tar.gz
