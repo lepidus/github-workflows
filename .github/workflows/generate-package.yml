@@ -4,6 +4,11 @@ on:
       plugin_name:
         required: true
         type: string
+      compatibility:
+        description: Application versions the release is compatible with, such as OPS 3.4.x
+        required: false
+        type: string
+        default: ''
 
 name: Create release and tar.gz package for it
 
@@ -62,7 +67,41 @@ jobs:
           tar -zcvf "$PLUGIN_NAME.tar.gz" "$PLUGIN_NAME"
         shell: bash
 
+      - name: Generate release notes
+        env:
+          COMPATIBILITY: ${{ inputs.compatibility }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          git fetch --force --no-tags origin "refs/tags/$tag:refs/tags/$tag"
+          changes=""
+          if [ "$(git cat-file -t "refs/tags/$tag")" = "tag" ]; then
+            changes=$(git for-each-ref --format='%(contents:body)' "refs/tags/$tag")
+          fi
+          other_tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -Fvx -- "$tag" || true)
+          previous_tag=$(printf '%s\n' "$other_tags" "$tag" | sed '/^$/d' | sort -uV | grep -Fx -B1 -- "$tag" | grep -Fvx -- "$tag" || true)
+          {
+            if [ -n "$COMPATIBILITY" ]; then
+              printf '## Compatibility\n\n- %s\n- Plugin version: %s\n\n' "$COMPATIBILITY" "${tag#v}"
+            fi
+            if [ -n "$changes" ] || [ -n "$previous_tag" ]; then
+              printf "## What's changed\n\n"
+              if [ -n "$changes" ]; then
+                printf '%s\n\n' "$changes"
+              fi
+              if [ -n "$previous_tag" ]; then
+                printf '**Full Changelog**: %s/%s/compare/%s...%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$tag"
+              fi
+            fi
+            if [ -n "$other_tags" ]; then
+              printf '## How to update\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upgrade Plugin" option of the installed plugin. No further action is required.\n'
+            else
+              printf '## Installation\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upload A New Plugin" option.\n'
+            fi
+          } > release-notes.md
+        shell: bash
+
       - name: Create release and upload package
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          body_path: release-notes.md
           files: ${{ inputs.plugin_name }}.tar.gz

@@ -21,6 +21,20 @@ Si el plugin tiene un `composer.json`, el workflow ejecuta `composer install --n
 **Archivos excluidos del paquete:**
 `tests`, `cypress`, `resources`, `AGENTS.md`, `CLAUDE.md`, `node_modules`, `package.json`, `package-lock.json`, `vite.config.js`, `i18nExtractKeys.vite.js`, `playwright.config.js`
 
+**Notas de la release:**
+La descripción de la release se genera automáticamente, en inglés:
+- `Compatibility`: el valor del input opcional `compatibility` (ej: `OJS 3.4.x`) y la versión del plugin. Sin el input, la sección se omite.
+- `What's changed`: el cuerpo de la etiqueta anotada, seguido del enlace de comparación con la etiqueta de la versión inmediatamente anterior.
+- `How to update` o, en la primera release del plugin, `Installation`.
+
+Escriba los cambios en el cuerpo de la etiqueta, en inglés, uno por línea:
+
+```bash
+git tag -a v1.2.0.1 -m "Release v1.2.0.1" -m "- Fixes the submission report export."
+```
+
+En correcciones de seguridad, describa el efecto de forma genérica, sin detallar la falla. Si la etiqueta no tiene cuerpo, la release se publica sin la lista de cambios.
+
 #### Cómo usar
 
 En el repositorio del plugin, cree `.github/workflows/generate-package.yml`:
@@ -38,6 +52,7 @@ jobs:
     uses: lepidus/github-workflows/.github/workflows/generate-package.yml@main
     with:
       plugin_name: nombreDeSuPlugin
+      compatibility: OJS 3.4.x
     permissions:
       contents: write
 ```
