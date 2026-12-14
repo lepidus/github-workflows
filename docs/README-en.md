@@ -23,7 +23,15 @@ If the plugin has a `composer.json`, the workflow runs `composer install --no-de
 
 **Release notes:**
 The release description is generated automatically, in English:
-- `Compatibility`: the value of the optional `compatibility` input (e.g. `OJS 3.4.x`) and the plugin version. Without the input, the section is omitted.
+- `Compatibility`: the application version families (e.g. `OPS 3.4.x`) and the plugin version. They come from the `<compatibility>` element of `version.xml`, in the same syntax as the PKP plugin gallery (`application` is `ojs2`, `ops` or `omp`):
+
+```xml
+<compatibility application="ops">
+	<version>~3.4.0.0</version>
+</compatibility>
+```
+
+  Without the element, the family comes from `.gitlab-ci.yml` (the CI template `ref: stable-X_Y_0` and the `ojs`, `ops` or `omp` groups). If neither indicates the application and version, the section is omitted.
 - `What's changed`: the body of the annotated tag, followed by the comparison link to the tag of the immediately previous version.
 - `How to update` or, on the plugin's first release, `Installation`.
 
@@ -52,7 +60,6 @@ jobs:
     uses: lepidus/github-workflows/.github/workflows/generate-package.yml@main
     with:
       plugin_name: yourPluginName
-      compatibility: OJS 3.4.x
     permissions:
       contents: write
 ```

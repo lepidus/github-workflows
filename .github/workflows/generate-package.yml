@@ -4,11 +4,6 @@ on:
       plugin_name:
         required: true
         type: string
-      compatibility:
-        description: Application versions the release is compatible with, such as OPS 3.4.x
-        required: false
-        type: string
-        default: ''
 
 name: Create release and tar.gz package for it
 
@@ -68,9 +63,37 @@ jobs:
         shell: bash
 
       - name: Generate release notes
-        env:
-          COMPATIBILITY: ${{ inputs.compatibility }}
         run: |
+          compatibility=$(python3 <<'PY'
+          import re
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          names = {'ojs2': 'OJS', 'ops': 'OPS', 'omp': 'OMP'}
+          families = {}
+
+          for element in ET.parse('version.xml').getroot().iter('compatibility'):
+              application = names.get(element.get('application', ''))
+              for constraint in element.iter('version'):
+                  for alternative in (constraint.text or '').split('||'):
+                      match = re.search(r'(\d+)\.(\d+)', alternative)
+                      if application and match:
+                          families.setdefault(application, set()).add(match.groups())
+
+          ci = Path('.gitlab-ci.yml')
+          if not families and ci.is_file():
+              content = ci.read_text(encoding='utf-8')
+              line = re.search(r'^\s*ref:\s*[\'"]?stable-(\d+)_(\d+)_\d+', content, re.MULTILINE)
+              applications = sorted({name.upper() for name in re.findall(r'groups/(ojs|ops|omp)/', content)})
+              if line:
+                  for application in applications:
+                      families[application] = {line.groups()}
+
+          for application in sorted(families):
+              for major, minor in sorted(families[application], key=lambda family: tuple(map(int, family))):
+                  print(f'- {application} {major}.{minor}.x')
+          PY
+          )
           tag="$GITHUB_REF_NAME"
           git fetch --force --no-tags origin "refs/tags/$tag:refs/tags/$tag"
           changes=""
@@ -80,8 +103,8 @@ jobs:
           other_tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -Fvx -- "$tag" || true)
           previous_tag=$(printf '%s\n' "$other_tags" "$tag" | sed '/^$/d' | sort -uV | grep -Fx -B1 -- "$tag" | grep -Fvx -- "$tag" || true)
           {
-            if [ -n "$COMPATIBILITY" ]; then
-              printf '## Compatibility\n\n- %s\n- Plugin version: %s\n\n' "$COMPATIBILITY" "${tag#v}"
+            if [ -n "$compatibility" ]; then
+              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
             fi
             if [ -n "$changes" ] || [ -n "$previous_tag" ]; then
               printf "## What's changed\n\n"
