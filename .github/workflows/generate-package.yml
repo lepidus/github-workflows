@@ -46,7 +46,12 @@ jobs:
 
       - name: Install Composer dependencies
         if: hashFiles('composer.json') != ''
-        run: composer install --no-dev --no-plugins --no-scripts --prefer-dist --no-interaction --no-progress --optimize-autoloader
+        run: |
+          if [ ! -f composer.lock ]; then
+            echo "composer.json found without composer.lock: commit the lock file so the package dependencies are reproducible"
+            exit 1
+          fi
+          composer install --no-dev --no-plugins --no-scripts --prefer-dist --no-interaction --no-progress --optimize-autoloader
         shell: bash
 
       - name: Create the tar.gz package

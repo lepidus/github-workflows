@@ -16,7 +16,7 @@ Valida el `version.xml` y genera un paquete `.tar.gz` como asset de release al c
 - El campo `date` corresponde a la fecha actual
 
 **Dependencias de Composer:**
-Si el plugin tiene un `composer.json`, el workflow ejecuta `composer install --no-dev` antes de empaquetar, y `vendor/` se incluye en el paquete.
+Si el plugin tiene un `composer.json`, el workflow ejecuta `composer install --no-dev` antes de empaquetar, y `vendor/` se incluye en el paquete. El `composer.lock` debe estar versionado; sin él, el workflow falla.
 
 **Archivos excluidos del paquete:**
 `tests`, `cypress`, `resources`, `AGENTS.md`, `CLAUDE.md`, `node_modules`, `package.json`, `package-lock.json`, `vite.config.js`, `i18nExtractKeys.vite.js`, `playwright.config.js`
