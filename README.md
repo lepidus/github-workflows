@@ -15,6 +15,9 @@ Valida o `version.xml` e gera um pacote `.tar.gz` como asset de release ao criar
 - O campo `release` corresponde à tag criada
 - O campo `date` corresponde à data atual
 
+**Dependências do Composer:**
+Se o plugin tiver `composer.json`, o workflow roda `composer install --no-dev` antes de empacotar, e o `vendor/` entra no pacote.
+
 **Arquivos excluídos do pacote:**
 `tests`, `cypress`, `resources`, `AGENTS.md`, `CLAUDE.md`, `node_modules`, `package.json`, `package-lock.json`, `vite.config.js`, `i18nExtractKeys.vite.js`, `playwright.config.js`
 

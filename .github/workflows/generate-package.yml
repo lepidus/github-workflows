@@ -44,6 +44,11 @@ jobs:
           fi
         shell: bash
 
+      - name: Install Composer dependencies
+        if: hashFiles('composer.json') != ''
+        run: composer install --no-dev --no-plugins --no-scripts --prefer-dist --no-interaction --no-progress --optimize-autoloader
+        shell: bash
+
       - name: Create the tar.gz package
         run: |
           mkdir $PLUGIN_NAME
