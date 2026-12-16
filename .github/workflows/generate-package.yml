@@ -103,9 +103,6 @@ jobs:
           other_tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -Fvx -- "$tag" || true)
           previous_tag=$(printf '%s\n' "$other_tags" "$tag" | sed '/^$/d' | sort -uV | grep -Fx -B1 -- "$tag" | grep -Fvx -- "$tag" || true)
           {
-            if [ -n "$compatibility" ]; then
-              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
-            fi
             if [ -n "$changes" ] || [ -n "$previous_tag" ]; then
               printf "## What's changed\n\n"
               if [ -n "$changes" ]; then
@@ -115,8 +112,11 @@ jobs:
                 printf '**Full Changelog**: %s/%s/compare/%s...%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$tag"
               fi
             fi
+            if [ -n "$compatibility" ]; then
+              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
+            fi
             if [ -n "$other_tags" ]; then
-              printf '## How to update\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upgrade Plugin" option of the installed plugin. No further action is required.\n'
+              printf "## How to update\n\nDownload the \`%s.tar.gz\` file attached to this release.\n" "$PLUGIN_NAME"
             else
               printf '## Installation\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upload A New Plugin" option.\n'
             fi

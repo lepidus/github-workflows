@@ -23,6 +23,7 @@ Si el plugin tiene un `composer.json`, el workflow ejecuta `composer install --n
 
 **Notas de la release:**
 La descripción de la release se genera automáticamente, en inglés:
+- `What's changed`: el cuerpo de la etiqueta anotada, seguido del enlace de comparación con la etiqueta de la versión inmediatamente anterior.
 - `Compatibility`: las familias de versión de la aplicación (ej: `OPS 3.4.x`) y la versión del plugin. Se obtienen del elemento `<compatibility>` del `version.xml`, con la misma sintaxis de la galería de plugins de PKP (`application` es `ojs2`, `ops` u `omp`):
 
 ```xml
@@ -32,8 +33,7 @@ La descripción de la release se genera automáticamente, en inglés:
 ```
 
   Sin el elemento, la familia se obtiene del `.gitlab-ci.yml` (el `ref: stable-X_Y_0` de la plantilla de CI y los grupos `ojs`, `ops` u `omp`). Si ninguno de los dos indica la aplicación y la versión, la sección se omite.
-- `What's changed`: el cuerpo de la etiqueta anotada, seguido del enlace de comparación con la etiqueta de la versión inmediatamente anterior.
-- `How to update` o, en la primera release del plugin, `Installation`.
+- `How to update` (indica el archivo `.tar.gz` adjunto a la release) o, en la primera release del plugin, `Installation`.
 
 Escriba los cambios en el cuerpo de la etiqueta, en inglés, uno por línea:
 

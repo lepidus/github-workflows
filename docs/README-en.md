@@ -23,6 +23,7 @@ If the plugin has a `composer.json`, the workflow runs `composer install --no-de
 
 **Release notes:**
 The release description is generated automatically, in English:
+- `What's changed`: the body of the annotated tag, followed by the comparison link to the tag of the immediately previous version.
 - `Compatibility`: the application version families (e.g. `OPS 3.4.x`) and the plugin version. They come from the `<compatibility>` element of `version.xml`, in the same syntax as the PKP plugin gallery (`application` is `ojs2`, `ops` or `omp`):
 
 ```xml
@@ -32,8 +33,7 @@ The release description is generated automatically, in English:
 ```
 
   Without the element, the family comes from `.gitlab-ci.yml` (the CI template `ref: stable-X_Y_0` and the `ojs`, `ops` or `omp` groups). If neither indicates the application and version, the section is omitted.
-- `What's changed`: the body of the annotated tag, followed by the comparison link to the tag of the immediately previous version.
-- `How to update` or, on the plugin's first release, `Installation`.
+- `How to update` (points to the `.tar.gz` file attached to the release) or, on the plugin's first release, `Installation`.
 
 Write the changes in the tag body, in English, one per line:
 
