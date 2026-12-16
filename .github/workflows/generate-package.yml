@@ -36,6 +36,11 @@ jobs:
             echo "Version mismatch: expected $tag, got $release"
             exit 1
           fi
+          misplaced=$(xmlstarlet sel -t -v 'count(version/compatibility[following-sibling::release])' version.xml)
+          if [ "$misplaced" != "0" ]; then
+            echo "The <compatibility> elements must come after <release>: OJS/OPS/OMP 3.3 would read the nested <release> as the plugin version"
+            exit 1
+          fi
           date_version=$(xmlstarlet sel -t -v 'version/date' version.xml)
           current_date=$(date +'%Y-%m-%d')
           if [ "$date_version" != "$current_date" ]; then
@@ -74,7 +79,7 @@ jobs:
 
           for element in ET.parse('version.xml').getroot().iter('compatibility'):
               application = names.get(element.get('application', ''))
-              for constraint in element.iter('version'):
+              for constraint in element.findall('release'):
                   for alternative in (constraint.text or '').split('||'):
                       match = re.search(r'(\d+)\.(\d+)', alternative)
                       if application and match:
@@ -103,9 +108,6 @@ jobs:
           other_tags=$(git ls-remote --tags --refs origin 'v*' | sed 's#.*refs/tags/##' | grep -Fvx -- "$tag" || true)
           previous_tag=$(printf '%s\n' "$other_tags" "$tag" | sed '/^$/d' | sort -uV | grep -Fx -B1 -- "$tag" | grep -Fvx -- "$tag" || true)
           {
-            if [ -n "$compatibility" ]; then
-              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
-            fi
             if [ -n "$changes" ] || [ -n "$previous_tag" ]; then
               printf "## What's changed\n\n"
               if [ -n "$changes" ]; then
@@ -115,8 +117,11 @@ jobs:
                 printf '**Full Changelog**: %s/%s/compare/%s...%s\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$previous_tag" "$tag"
               fi
             fi
+            if [ -n "$compatibility" ]; then
+              printf '## Compatibility\n\n%s\n- Plugin version: %s\n\n' "$compatibility" "${tag#v}"
+            fi
             if [ -n "$other_tags" ]; then
-              printf '## How to update\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upgrade Plugin" option of the installed plugin. No further action is required.\n'
+              printf "## How to update\n\nDownload the \`%s.tar.gz\` file attached to this release.\n" "$PLUGIN_NAME"
             else
               printf '## Installation\n\nA site administrator should download the package attached to this release and upload it under Settings > Website > Plugins, using the "Upload A New Plugin" option.\n'
             fi
