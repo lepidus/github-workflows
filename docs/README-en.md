@@ -24,15 +24,17 @@ If the plugin has a `composer.json`, the workflow runs `composer install --no-de
 **Release notes:**
 The release description is generated automatically, in English:
 - `What's changed`: the body of the annotated tag, followed by the comparison link to the tag of the immediately previous version.
-- `Compatibility`: the application version families (e.g. `OPS 3.4.x`) and the plugin version. They come from the `<compatibility>` element of `version.xml`, in the same syntax as the PKP plugin gallery (`application` is `ojs2`, `ops` or `omp`):
+- `Compatibility`: the application version families (e.g. `OPS 3.4.x`) and the plugin version. They come from the `<compatibility>` element of `version.xml`, in the syntax proposed for PKP 3.6 ([pkp/pkp-lib#12480](https://github.com/pkp/pkp-lib/pull/12480)) (`application` is `ojs2`, `ops` or `omp`):
 
 ```xml
 <compatibility application="ops">
-	<version>~3.4.0.0</version>
+	<release>~3.4.0.0</release>
 </compatibility>
 ```
 
   Without the element, the family comes from `.gitlab-ci.yml` (the CI template `ref: stable-X_Y_0` and the `ojs`, `ops` or `omp` groups). If neither indicates the application and version, the section is omitted.
+
+  Place the `<compatibility>` elements at the end of `version.xml`, after the main `<release>` (and `<class>`, if present), as in the PKP DTD. OJS/OPS/OMP 3.3 reads `version.xml` ignoring the hierarchy and would take a nested `<release>` that comes before the main one as the plugin version; the workflow fails in that case.
 - `How to update` (points to the `.tar.gz` file attached to the release) or, on the plugin's first release, `Installation`.
 
 Write the changes in the tag body, in English, one per line:

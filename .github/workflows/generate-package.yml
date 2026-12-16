@@ -36,6 +36,11 @@ jobs:
             echo "Version mismatch: expected $tag, got $release"
             exit 1
           fi
+          misplaced=$(xmlstarlet sel -t -v 'count(version/compatibility[following-sibling::release])' version.xml)
+          if [ "$misplaced" != "0" ]; then
+            echo "The <compatibility> elements must come after <release>: OJS/OPS/OMP 3.3 would read the nested <release> as the plugin version"
+            exit 1
+          fi
           date_version=$(xmlstarlet sel -t -v 'version/date' version.xml)
           current_date=$(date +'%Y-%m-%d')
           if [ "$date_version" != "$current_date" ]; then
@@ -74,7 +79,7 @@ jobs:
 
           for element in ET.parse('version.xml').getroot().iter('compatibility'):
               application = names.get(element.get('application', ''))
-              for constraint in element.iter('version'):
+              for constraint in element.findall('release'):
                   for alternative in (constraint.text or '').split('||'):
                       match = re.search(r'(\d+)\.(\d+)', alternative)
                       if application and match:
